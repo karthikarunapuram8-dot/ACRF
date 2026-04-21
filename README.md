@@ -11,7 +11,7 @@
 
 ## What is ACRF?
 
-As autonomous AI agents begin communicating with other agents — placing orders, negotiating, sharing context, invoking tools — the attack surface shifts. Existing AI security work focuses on *model* risks (prompt injection, jailbreaks, data leakage) or *infrastructure* risks (the stack that runs the model). **ACRF addresses the gap between them: the communication layer where agents talk to each other.**
+As autonomous AI agents begin communicating with other agents - placing orders, negotiating, sharing context, invoking tools - the attack surface shifts. Existing AI security work focuses on *model* risks (prompt injection, jailbreaks, data leakage) or *infrastructure* risks (the stack that runs the model). **ACRF addresses the gap between them: the communication layer where agents talk to each other.**
 
 ACRF is a **methodology** (how to assess A2A communication risk) plus a **reference tool** (an open-source Python implementation) so practitioners can adopt it immediately, not eventually.
 
