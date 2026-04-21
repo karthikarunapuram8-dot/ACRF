@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import Literal
 
 from acrf import __version__
 from acrf.core.assessment import Assessment
@@ -16,7 +17,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="acrf",
         description=(
-            "ACRF — Agent Communication Risk Framework. Assess the security "
+            "ACRF \u2014 Agent Communication Risk Framework. Assess the security "
             "risk posture of agent-to-agent communications in a multi-agent "
             "system."
         ),
@@ -88,7 +89,7 @@ def _cmd_assess(path: Path) -> int:
     return 0
 
 
-def _cmd_report(path: Path, fmt: str, output: Path | None) -> int:
+def _cmd_report(path: Path, fmt: Literal["markdown", "json"], output: Path | None) -> int:
     system = load_system(path)
     result = Assessment(system).run()
     text = render(result, format=fmt)
