@@ -4,7 +4,7 @@ message: "If you use ACRF in your work, please cite it as below."
 type: software
 authors:
   - family-names: Sekar
-    given-names: Kannappan
+    given-names: Kanna
     orcid: "https://orcid.org/0009-0003-7470-1432"
   - family-names: Sankara Narayanan
     given-names: Ravi Karthick

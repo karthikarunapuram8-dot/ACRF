@@ -2,7 +2,7 @@
 
 The ACRF project is currently maintained by:
 
-- **Kannappan Sekar**  - methodology lead, reference-tool maintainer
+- **Kanna Sekar**  - methodology lead, reference-tool maintainer
   - GitHub: [@kannasekar-alt](https://github.com/kannasekar-alt)
   - ORCID: [0009-0003-7470-1432](https://orcid.org/0009-0003-7470-1432)
 - **Ravi Karthick Sankara Narayanan**  - methodology co-author

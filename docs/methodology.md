@@ -4,7 +4,7 @@
 
 *Version 0.1, released April 2026. Open for public comment and contribution.*
 
-*First presented at RSA Conference 2026 in the virtual seminar ["My AI Will Call Your AI: Securing Agent-to-Agent Communication"](https://www.rsaconference.com/Library/virtual-seminar/hds-22-agentic-ai-challenges-increased-autonomy) by Kannappan Sekar (Google) and Ravi Karthick Sankara Narayanan (Deloitte).*
+*First presented at RSA Conference 2026 in the virtual seminar ["My AI Will Call Your AI: Securing Agent-to-Agent Communication"](https://www.rsaconference.com/Library/virtual-seminar/hds-22-agentic-ai-challenges-increased-autonomy) by Kanna Sekar (Google) and Ravi Karthick Sankara Narayanan (Deloitte).*
 
 ---
 
@@ -352,6 +352,6 @@ This methodology is versioned. Breaking changes to dimension definitions, AIVSS 
 
 ## 8. Acknowledgments
 
-ACRF was created by Kannappan Sekar and Ravi Karthick Sankara Narayanan. The methodology was first presented at RSA Conference 2026 and is maintained as an open-source project at [github.com/kannasekar-alt/acrf](https://github.com/kannasekar-alt/acrf).
+ACRF was created by Kanna Sekar and Ravi Karthick Sankara Narayanan. The methodology was first presented at RSA Conference 2026 and is maintained as an open-source project at [github.com/kannasekar-alt/acrf](https://github.com/kannasekar-alt/acrf).
 
 ACRF draws on and credits prior work including OWASP Agentic Top 10, OWASP MCP Top 10, OWASP Top 10 for LLM Applications, MITRE ATLAS, NIST AI RMF, Google's Secure AI Framework (SAIF), and the broader zero-trust literature. A detailed mapping is maintained in [`related-work.md`](related-work.md).

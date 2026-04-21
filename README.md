@@ -94,7 +94,7 @@ If you reference ACRF in a paper, talk, blog post, or policy document, please ci
 
 ```bibtex
 @misc{acrf2026,
-  author       = {Sekar, Kannappan and Sankara Narayanan, Ravi Karthick},
+  author       = {Sekar, Kanna and Sankara Narayanan, Ravi Karthick},
   title        = {ACRF: Agent Communication Risk Framework},
   year         = {2026},
   howpublished = {\url{https://github.com/kannasekar-alt/acrf}},
