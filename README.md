@@ -1,4 +1,4 @@
-# ACRF — Agent Communication Risk Framework
+# ACRF - Agent Communication Risk Framework
 
 **A methodology and reference tooling for assessing and mitigating risk in agent-to-agent (A2A) communications.**
 
