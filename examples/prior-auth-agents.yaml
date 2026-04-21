@@ -85,40 +85,69 @@ channels:
         reversible: true
 
 evidence:
-  identity_authentication:
+  implicit_trust:
     claimed_level: 2
     artifacts:
-      - control_objective: I-1
+      - control_objective: IT-1
+        artifact: "configs/mesh-mtls-policy.yaml"
+        description: "Mesh-level mTLS verification; agents verify identity on every inbound call."
+      - control_objective: IT-2
+        artifact: "policies/payer-trust-delegation.md"
+        description: "Explicit trust delegation to payer agent; scoped to prior-auth submission only."
+
+  no_standard_identity:
+    claimed_level: 2
+    artifacts:
+      - control_objective: SI-1
         artifact: "runbooks/spiffe-workload-identity.md"
         description: "Internal agents have SPIFFE SVIDs; payer uses OAuth client credentials."
-      - control_objective: I-2
-        artifact: "configs/mesh-mtls-policy.yaml"
-        description: "Mesh-level mTLS verification on all internal channels."
+      - control_objective: SI-2
+        artifact: "iam/scoped-tokens.yaml"
+        description: "Payer agent token scoped to prior-auth endpoints; cannot access EHR data."
 
-  intent_authorization:
-    claimed_level: 1
-    artifacts:
-      - control_objective: A-1
-        artifact: "policies/agent-permissions.md"
-        description: "Per-agent permission lists exist but not expressed in machine-enforced policy."
-
-  message_integrity_confidentiality:
-    claimed_level: 2
-    artifacts:
-      - control_objective: M-1
-        artifact: "configs/mesh-mtls-policy.yaml"
-        description: "TLS 1.3 mutual authentication on all channels."
-      - control_objective: M-2
-        artifact: "services/clinician-agent/idempotency.py"
-        description: "Idempotency keys on submit; replays are detected and returned as duplicates."
-
-  behavioral_boundaries:
+  mcp_server_sprawl:
     claimed_level: 0
     artifacts: []
 
-  observability_accountability:
+  memory_poisoning:
     claimed_level: 1
     artifacts:
-      - control_objective: O-1
+      - control_objective: MP-1
+        artifact: "configs/context-isolation-ehr.yaml"
+        description: "Patient data context isolated per session; payer agent cannot access raw EHR memory."
+
+  supply_chain_toxicity:
+    claimed_level: 1
+    artifacts:
+      - control_objective: SC-1
+        artifact: "ci/dependency-audit.md"
+        description: "Monthly dependency audit; all agent packages pinned in lockfiles."
+
+  config_execution_vectors:
+    claimed_level: 1
+    artifacts:
+      - control_objective: CE-1
+        artifact: "configs/readonly-agent-configs.md"
+        description: "Agent configs deployed read-only; runtime modification blocked by filesystem policy."
+
+  multi_turn_defense_collapse:
+    claimed_level: 0
+    artifacts: []
+
+  cascading_failure_blindness:
+    claimed_level: 1
+    artifacts:
+      - control_objective: CF-1
         artifact: "logging/audit-pipeline.md"
-        description: "All A2A invocations logged with caller, callee, action, patient-id."
+        description: "All A2A invocations logged with caller, callee, action, patient-id; basic circuit breakers."
+
+  semantic_bypass:
+    claimed_level: 1
+    artifacts:
+      - control_objective: SB-1
+        artifact: "policies/payer-response-validation.md"
+        description: "Payer agent responses validated against schema; blocks unstructured action-like content."
+
+  safety_controls_not_self_protecting:
+    claimed_level: 0
+    artifacts: []

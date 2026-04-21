@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from acrf.core.loader import SystemDescriptionError, load_system
-from acrf.core.models import BlastRadius, Domain, MaturityLevel
+from acrf.core.models import BlastRadius, MaturityLevel, RiskDimension
 
 EXAMPLE = Path(__file__).parent.parent / "examples" / "travel-booking-agents.yaml"
 
@@ -30,9 +30,9 @@ def test_loads_bundled_example():
 
 def test_example_evidence_is_parsed():
     system = load_system(EXAMPLE)
-    ident = system.evidence[Domain.IDENTITY_AUTHENTICATION]
-    assert ident.claimed_level == MaturityLevel.MANAGED
-    assert {a.control_objective for a in ident.artifacts} == {"I-1", "I-2", "I-3"}
+    it = system.evidence[RiskDimension.IMPLICIT_TRUST]
+    assert it.claimed_level == MaturityLevel.MANAGED
+    assert {a.control_objective for a in it.artifacts} == {"IT-1", "IT-2", "IT-3"}
 
 
 def test_example_cross_boundary_channel_is_flagged():
@@ -153,7 +153,7 @@ def test_invalid_claimed_level_raises(tmp_path):
                 receiver: b
                 transport: https
             evidence:
-              identity_authentication:
+              implicit_trust:
                 claimed_level: 9
             """
         )
@@ -162,7 +162,7 @@ def test_invalid_claimed_level_raises(tmp_path):
         load_system(bad)
 
 
-def test_unknown_domain_raises(tmp_path):
+def test_unknown_dimension_raises(tmp_path):
     bad = tmp_path / "bad.yaml"
     bad.write_text(
         textwrap.dedent(
@@ -184,12 +184,12 @@ def test_unknown_domain_raises(tmp_path):
                 receiver: b
                 transport: https
             evidence:
-              vibes_domain:
+              vibes_dimension:
                 claimed_level: 2
             """
         )
     )
-    with pytest.raises(SystemDescriptionError, match="vibes_domain"):
+    with pytest.raises(SystemDescriptionError, match="vibes_dimension"):
         load_system(bad)
 
 
@@ -198,3 +198,82 @@ def test_malformed_yaml_raises(tmp_path):
     bad.write_text("not: valid: yaml: [")
     with pytest.raises(SystemDescriptionError):
         load_system(bad)
+
+
+def test_invalid_agent_role_raises(tmp_path):
+    """Agent role must be one of the schema-defined enum values."""
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(
+        textwrap.dedent(
+            """\
+            acrf_version: "0.1"
+            system:
+              name: "X"
+              description: "Y"
+            agents:
+              - id: a
+                name: A
+                role: hacker
+            channels:
+              - id: ch1
+                sender: a
+                receiver: a
+                transport: https
+            """
+        )
+    )
+    with pytest.raises(SystemDescriptionError, match="role"):
+        load_system(bad)
+
+
+def test_invalid_operates_on_behalf_of_raises(tmp_path):
+    """operates_on_behalf_of must be one of the schema-defined enum values."""
+    bad = tmp_path / "bad.yaml"
+    bad.write_text(
+        textwrap.dedent(
+            """\
+            acrf_version: "0.1"
+            system:
+              name: "X"
+              description: "Y"
+            agents:
+              - id: a
+                name: A
+                role: orchestrator
+                operates_on_behalf_of: everyone
+            channels:
+              - id: ch1
+                sender: a
+                receiver: a
+                transport: https
+            """
+        )
+    )
+    with pytest.raises(SystemDescriptionError, match="operates_on_behalf_of"):
+        load_system(bad)
+
+
+def test_operates_on_behalf_of_is_optional(tmp_path):
+    """operates_on_behalf_of is optional; omitting it should not raise."""
+    ok = tmp_path / "ok.yaml"
+    ok.write_text(
+        textwrap.dedent(
+            """\
+            acrf_version: "0.1"
+            system:
+              name: "X"
+              description: "Y"
+            agents:
+              - id: a
+                name: A
+                role: orchestrator
+            channels:
+              - id: ch1
+                sender: a
+                receiver: a
+                transport: https
+            """
+        )
+    )
+    system = load_system(ok)
+    assert system.agents[0].operates_on_behalf_of is None

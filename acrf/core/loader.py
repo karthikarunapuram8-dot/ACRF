@@ -13,10 +13,10 @@ from acrf.core.models import (
     Agent,
     BlastRadius,
     Channel,
-    Domain,
     Evidence,
     EvidenceArtifact,
     MaturityLevel,
+    RiskDimension,
     System,
     TrustBoundary,
 )
@@ -24,6 +24,16 @@ from acrf.core.models import (
 
 class SystemDescriptionError(ValueError):
     """Raised when a system description file cannot be loaded."""
+
+
+# Enum values from the JSON Schema (specs/system-description.schema.json).
+# Kept here as frozensets so the loader and schema stay in sync.
+_VALID_ROLES: frozenset[str] = frozenset(
+    {"orchestrator", "tool_user", "service_agent", "third_party"}
+)
+_VALID_OPERATES_ON_BEHALF_OF: frozenset[str] = frozenset(
+    {"user", "service", "unattended"}
+)
 
 
 def load_system(path: str | Path) -> System:
@@ -88,12 +98,28 @@ def _build_agent(data: dict[str, Any]) -> Agent:
     _require(data, "id", str)
     _require(data, "name", str)
     _require(data, "role", str)
+
+    role = data["role"]
+    if role not in _VALID_ROLES:
+        raise SystemDescriptionError(
+            f"Agent {data.get('id', '?')!r} has invalid role {role!r}; "
+            f"must be one of {sorted(_VALID_ROLES)}"
+        )
+
+    operates_on_behalf_of = data.get("operates_on_behalf_of")
+    if operates_on_behalf_of is not None and operates_on_behalf_of not in _VALID_OPERATES_ON_BEHALF_OF:
+        raise SystemDescriptionError(
+            f"Agent {data.get('id', '?')!r} has invalid operates_on_behalf_of "
+            f"{operates_on_behalf_of!r}; must be one of "
+            f"{sorted(_VALID_OPERATES_ON_BEHALF_OF)}"
+        )
+
     return Agent(
         id=data["id"],
         name=data["name"],
-        role=data["role"],
+        role=role,
         identity_scheme=data.get("identity_scheme"),
-        operates_on_behalf_of=data.get("operates_on_behalf_of"),
+        operates_on_behalf_of=operates_on_behalf_of,
     )
 
 
@@ -143,14 +169,15 @@ def _build_trust_boundary(data: dict[str, Any]) -> TrustBoundary:
     )
 
 
-def _build_evidence(data: dict[str, Any]) -> dict[Domain, Evidence]:
-    result: dict[Domain, Evidence] = {}
+def _build_evidence(data: dict[str, Any]) -> dict[RiskDimension, Evidence]:
+    result: dict[RiskDimension, Evidence] = {}
     for key, block in data.items():
         try:
-            domain = Domain(key)
+            dimension = RiskDimension(key)
         except ValueError as exc:
             raise SystemDescriptionError(
-                f"Unknown evidence domain {key!r}; must be one of {[d.value for d in Domain]}"
+                f"Unknown evidence dimension {key!r}; must be one of "
+                f"{[d.value for d in RiskDimension]}"
             ) from exc
         if not isinstance(block, dict):
             raise SystemDescriptionError(f"Evidence for {key!r} must be a mapping.")
@@ -163,7 +190,7 @@ def _build_evidence(data: dict[str, Any]) -> dict[Domain, Evidence]:
             )
 
         artifacts = [_build_artifact(a) for a in block.get("artifacts", [])]
-        result[domain] = Evidence(
+        result[dimension] = Evidence(
             claimed_level=MaturityLevel(level_value),
             artifacts=artifacts,
         )

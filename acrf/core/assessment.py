@@ -1,68 +1,124 @@
-"""The ACRF assessment engine."""
+"""The ACRF assessment engine.
+
+Evaluates a system description against the ten ACRF risk dimensions,
+each cross-mapped to OWASP Agentic Top 10 and OWASP MCP Top 10 with
+AIVSS severity scoring.
+"""
 
 from __future__ import annotations
 
 from acrf.core.models import (
     AssessmentResult,
-    Domain,
-    DomainResult,
+    DimensionResult,
     Evidence,
     MaturityLevel,
+    RiskDimension,
     System,
 )
 
-# Per-level control-objective requirements. An assessment awards the highest
-# level for which ALL listed control objectives have at least one evidence
-# artifact attached. The methodology document is the source of truth for what
-# each control objective means; this table encodes only the "evidence present"
-# dependency graph.
+# ---------------------------------------------------------------------------
+# Control-objective codes per dimension
 #
-# Keyed by (Domain, level) -> required control objective codes.
-LEVEL_REQUIREMENTS: dict[tuple[Domain, int], list[str]] = {
-    (Domain.IDENTITY_AUTHENTICATION, 1): ["I-1"],
-    (Domain.IDENTITY_AUTHENTICATION, 2): ["I-1", "I-2"],
-    (Domain.IDENTITY_AUTHENTICATION, 3): ["I-1", "I-2", "I-3"],
-    (Domain.IDENTITY_AUTHENTICATION, 4): ["I-1", "I-2", "I-3", "I-4"],
-    (Domain.INTENT_AUTHORIZATION, 1): ["A-1"],
-    (Domain.INTENT_AUTHORIZATION, 2): ["A-1", "A-2"],
-    (Domain.INTENT_AUTHORIZATION, 3): ["A-1", "A-2", "A-3"],
-    (Domain.INTENT_AUTHORIZATION, 4): ["A-1", "A-2", "A-3", "A-4"],
-    (Domain.MESSAGE_INTEGRITY_CONFIDENTIALITY, 1): ["M-1"],
-    (Domain.MESSAGE_INTEGRITY_CONFIDENTIALITY, 2): ["M-1", "M-2"],
-    (Domain.MESSAGE_INTEGRITY_CONFIDENTIALITY, 3): ["M-1", "M-2", "M-3"],
-    (Domain.MESSAGE_INTEGRITY_CONFIDENTIALITY, 4): ["M-1", "M-2", "M-3", "M-4"],
-    (Domain.BEHAVIORAL_BOUNDARIES, 1): ["B-1"],
-    (Domain.BEHAVIORAL_BOUNDARIES, 2): ["B-1"],  # L2 adds calibration; evidence is still B-1-shaped
-    (Domain.BEHAVIORAL_BOUNDARIES, 3): ["B-1", "B-2"],
-    (Domain.BEHAVIORAL_BOUNDARIES, 4): ["B-1", "B-2", "B-3", "B-4"],
-    (Domain.OBSERVABILITY_ACCOUNTABILITY, 1): ["O-1"],
-    (Domain.OBSERVABILITY_ACCOUNTABILITY, 2): ["O-1", "O-2"],
-    (Domain.OBSERVABILITY_ACCOUNTABILITY, 3): ["O-1", "O-2", "O-3"],
-    (Domain.OBSERVABILITY_ACCOUNTABILITY, 4): ["O-1", "O-2", "O-3", "O-4"],
+# Each dimension has four control objectives (level 1 → level 4).  An
+# assessment awards the highest level whose required objectives all have at
+# least one evidence artifact.  See docs/methodology.md for full definitions.
+# ---------------------------------------------------------------------------
+
+# fmt: off
+LEVEL_REQUIREMENTS: dict[tuple[RiskDimension, int], list[str]] = {
+    # ACRF-01  Implicit Trust Between Agents
+    (RiskDimension.IMPLICIT_TRUST, 1): ["IT-1"],
+    (RiskDimension.IMPLICIT_TRUST, 2): ["IT-1", "IT-2"],
+    (RiskDimension.IMPLICIT_TRUST, 3): ["IT-1", "IT-2", "IT-3"],
+    (RiskDimension.IMPLICIT_TRUST, 4): ["IT-1", "IT-2", "IT-3", "IT-4"],
+
+    # ACRF-02  No Standard Agent Identity
+    (RiskDimension.NO_STANDARD_IDENTITY, 1): ["SI-1"],
+    (RiskDimension.NO_STANDARD_IDENTITY, 2): ["SI-1", "SI-2"],
+    (RiskDimension.NO_STANDARD_IDENTITY, 3): ["SI-1", "SI-2", "SI-3"],
+    (RiskDimension.NO_STANDARD_IDENTITY, 4): ["SI-1", "SI-2", "SI-3", "SI-4"],
+
+    # ACRF-03  MCP Server Sprawl
+    (RiskDimension.MCP_SERVER_SPRAWL, 1): ["SS-1"],
+    (RiskDimension.MCP_SERVER_SPRAWL, 2): ["SS-1", "SS-2"],
+    (RiskDimension.MCP_SERVER_SPRAWL, 3): ["SS-1", "SS-2", "SS-3"],
+    (RiskDimension.MCP_SERVER_SPRAWL, 4): ["SS-1", "SS-2", "SS-3", "SS-4"],
+
+    # ACRF-04  Memory Poisoning
+    (RiskDimension.MEMORY_POISONING, 1): ["MP-1"],
+    (RiskDimension.MEMORY_POISONING, 2): ["MP-1", "MP-2"],
+    (RiskDimension.MEMORY_POISONING, 3): ["MP-1", "MP-2", "MP-3"],
+    (RiskDimension.MEMORY_POISONING, 4): ["MP-1", "MP-2", "MP-3", "MP-4"],
+
+    # ACRF-05  Supply Chain Toxicity
+    (RiskDimension.SUPPLY_CHAIN_TOXICITY, 1): ["SC-1"],
+    (RiskDimension.SUPPLY_CHAIN_TOXICITY, 2): ["SC-1", "SC-2"],
+    (RiskDimension.SUPPLY_CHAIN_TOXICITY, 3): ["SC-1", "SC-2", "SC-3"],
+    (RiskDimension.SUPPLY_CHAIN_TOXICITY, 4): ["SC-1", "SC-2", "SC-3", "SC-4"],
+
+    # ACRF-06  Config Files = Execution Vectors
+    (RiskDimension.CONFIG_EXECUTION_VECTORS, 1): ["CE-1"],
+    (RiskDimension.CONFIG_EXECUTION_VECTORS, 2): ["CE-1", "CE-2"],
+    (RiskDimension.CONFIG_EXECUTION_VECTORS, 3): ["CE-1", "CE-2", "CE-3"],
+    (RiskDimension.CONFIG_EXECUTION_VECTORS, 4): ["CE-1", "CE-2", "CE-3", "CE-4"],
+
+    # ACRF-07  Multi-Turn Defense Collapse
+    (RiskDimension.MULTI_TURN_DEFENSE_COLLAPSE, 1): ["MT-1"],
+    (RiskDimension.MULTI_TURN_DEFENSE_COLLAPSE, 2): ["MT-1", "MT-2"],
+    (RiskDimension.MULTI_TURN_DEFENSE_COLLAPSE, 3): ["MT-1", "MT-2", "MT-3"],
+    (RiskDimension.MULTI_TURN_DEFENSE_COLLAPSE, 4): ["MT-1", "MT-2", "MT-3", "MT-4"],
+
+    # ACRF-08  Cascading Failure Blindness
+    (RiskDimension.CASCADING_FAILURE_BLINDNESS, 1): ["CF-1"],
+    (RiskDimension.CASCADING_FAILURE_BLINDNESS, 2): ["CF-1", "CF-2"],
+    (RiskDimension.CASCADING_FAILURE_BLINDNESS, 3): ["CF-1", "CF-2", "CF-3"],
+    (RiskDimension.CASCADING_FAILURE_BLINDNESS, 4): ["CF-1", "CF-2", "CF-3", "CF-4"],
+
+    # ACRF-09  Semantic Bypass
+    (RiskDimension.SEMANTIC_BYPASS, 1): ["SB-1"],
+    (RiskDimension.SEMANTIC_BYPASS, 2): ["SB-1", "SB-2"],
+    (RiskDimension.SEMANTIC_BYPASS, 3): ["SB-1", "SB-2", "SB-3"],
+    (RiskDimension.SEMANTIC_BYPASS, 4): ["SB-1", "SB-2", "SB-3", "SB-4"],
+
+    # ACRF-10  Safety Controls Not Self-Protecting
+    (RiskDimension.SAFETY_CONTROLS_NOT_SELF_PROTECTING, 1): ["SP-1"],
+    (RiskDimension.SAFETY_CONTROLS_NOT_SELF_PROTECTING, 2): ["SP-1", "SP-2"],
+    (RiskDimension.SAFETY_CONTROLS_NOT_SELF_PROTECTING, 3): ["SP-1", "SP-2", "SP-3"],
+    (RiskDimension.SAFETY_CONTROLS_NOT_SELF_PROTECTING, 4): ["SP-1", "SP-2", "SP-3", "SP-4"],
 }
+# fmt: on
 
 
-# Per-system criticality weighting signals. Systems with cross-boundary
-# channels and high-blast-radius actions weight Domains 3 and 4 higher when
-# producing the remediation backlog.
-def _domain_criticality(system: System) -> dict[Domain, float]:
-    base = {d: 1.0 for d in Domain}
+def _dimension_criticality(system: System) -> dict[RiskDimension, float]:
+    """Compute per-dimension criticality weights for a given system.
 
+    The AIVSS score provides the baseline weight.  System-specific signals
+    (cross-boundary channels, high-blast-radius / irreversible actions) add
+    additional weight to the dimensions most affected.
+    """
+    # Start with AIVSS-proportional base weight (normalized to ~1.0 range).
+    base: dict[RiskDimension, float] = {}
+    for dim in RiskDimension:
+        base[dim] = dim.aivss_score / 9.0  # 9.0 as anchor keeps weights near 1.0
+
+    # Systems with cross-boundary channels: elevate trust and identity dims.
     if system.cross_boundary_channels():
-        base[Domain.IDENTITY_AUTHENTICATION] += 0.5
-        base[Domain.MESSAGE_INTEGRITY_CONFIDENTIALITY] += 0.5
+        base[RiskDimension.IMPLICIT_TRUST] += 0.5
+        base[RiskDimension.NO_STANDARD_IDENTITY] += 0.5
+        base[RiskDimension.SEMANTIC_BYPASS] += 0.3
 
+    # High-blast-radius actions: elevate supply chain, config, and safety dims.
     high_risk = system.high_blast_radius_actions()
     if high_risk:
-        base[Domain.INTENT_AUTHORIZATION] += 0.5
-        base[Domain.BEHAVIORAL_BOUNDARIES] += 1.0
+        base[RiskDimension.SUPPLY_CHAIN_TOXICITY] += 0.5
+        base[RiskDimension.SAFETY_CONTROLS_NOT_SELF_PROTECTING] += 0.5
+        base[RiskDimension.MULTI_TURN_DEFENSE_COLLAPSE] += 0.5
 
-    # Irreversible high-blast-radius actions specifically elevate Domain 4.
-    irreversible_high = [
-        (c, a) for c, a in high_risk if not a.reversible
-    ]
+    # Irreversible high-blast-radius actions: further elevate safety controls.
+    irreversible_high = [(c, a) for c, a in high_risk if not a.reversible]
     if irreversible_high:
-        base[Domain.BEHAVIORAL_BOUNDARIES] += 0.5
+        base[RiskDimension.SAFETY_CONTROLS_NOT_SELF_PROTECTING] += 0.5
+        base[RiskDimension.CASCADING_FAILURE_BLINDNESS] += 0.3
 
     return base
 
@@ -74,18 +130,18 @@ class Assessment:
         self.system = system
 
     def run(self) -> AssessmentResult:
-        results = [self._assess_domain(d) for d in Domain]
+        results = [self._assess_dimension(d) for d in RiskDimension]
         backlog = self._build_backlog(results)
         return AssessmentResult(
             system_name=self.system.name,
             acrf_version=self.system.acrf_version,
             assessment_date=self.system.assessment_date,
-            domain_results=results,
+            dimension_results=results,
             remediation_backlog=backlog,
         )
 
-    def _assess_domain(self, domain: Domain) -> DomainResult:
-        evidence = self.system.evidence.get(domain)
+    def _assess_dimension(self, dimension: RiskDimension) -> DimensionResult:
+        evidence = self.system.evidence.get(dimension)
         claimed = evidence.claimed_level if evidence else MaturityLevel.NONE
 
         awarded_int = 0
@@ -94,7 +150,7 @@ class Assessment:
 
         # Walk levels 1..4; award the highest level whose requirements are met.
         for level in range(1, 5):
-            required = LEVEL_REQUIREMENTS.get((domain, level), [])
+            required = LEVEL_REQUIREMENTS.get((dimension, level), [])
             missing = self._missing_objectives(evidence, required)
             if missing:
                 gaps.append(
@@ -112,22 +168,39 @@ class Assessment:
                 f"evidence; awarded level {awarded.value}."
             )
 
-        # Domain-specific sanity check: systems with high-blast-radius actions
-        # should not reach level >= 2 without B-1 evidence being calibrated. We
-        # can't verify calibration from file alone, but we can flag it.
+        # Dimension-specific notes
         if (
-            domain == Domain.BEHAVIORAL_BOUNDARIES
+            dimension == RiskDimension.IMPLICIT_TRUST
+            and awarded >= MaturityLevel.DEFINED
+            and self.system.cross_boundary_channels()
+        ):
+            notes.append(
+                "System has cross-boundary channels; verify that IT-2 "
+                "evidence covers external as well as internal trust delegation."
+            )
+
+        if (
+            dimension == RiskDimension.SAFETY_CONTROLS_NOT_SELF_PROTECTING
             and awarded >= MaturityLevel.DEFINED
             and self.system.high_blast_radius_actions()
         ):
             notes.append(
-                "System has high-blast-radius actions; verify that B-1 "
-                "evidence reflects calibration to blast radius, not just "
-                "presence of rate limits."
+                "System has high-blast-radius actions; verify that SP-2 "
+                "evidence reflects immutable guardrails, not just policy checks."
             )
 
-        return DomainResult(
-            domain=domain,
+        if (
+            dimension == RiskDimension.CASCADING_FAILURE_BLINDNESS
+            and awarded >= MaturityLevel.INITIAL
+            and len(self.system.channels) > 3
+        ):
+            notes.append(
+                "System has multiple agent channels; verify that CF-1 "
+                "evidence includes circuit-breaker coverage across all hops."
+            )
+
+        return DimensionResult(
+            dimension=dimension,
             claimed_level=claimed,
             awarded_level=awarded,
             gaps=gaps,
@@ -143,16 +216,16 @@ class Assessment:
         covered = {a.control_objective for a in evidence.artifacts}
         return [r for r in required if r not in covered]
 
-    def _build_backlog(self, results: list[DomainResult]) -> list[str]:
-        criticality = _domain_criticality(self.system)
+    def _build_backlog(self, results: list[DimensionResult]) -> list[str]:
+        criticality = _dimension_criticality(self.system)
         # Prioritize by (gap_size * criticality), descending.
-        scored: list[tuple[float, DomainResult]] = []
+        scored: list[tuple[float, DimensionResult]] = []
         for r in results:
             target = 4  # target level for backlog purposes
             gap_size = target - r.awarded_level.value
             if gap_size <= 0:
                 continue
-            priority = gap_size * criticality[r.domain]
+            priority = gap_size * criticality[r.dimension]
             scored.append((priority, r))
 
         scored.sort(key=lambda x: x[0], reverse=True)
@@ -160,20 +233,21 @@ class Assessment:
         backlog: list[str] = []
         for priority, r in scored:
             next_level = r.awarded_level.value + 1
-            required = LEVEL_REQUIREMENTS.get((r.domain, next_level), [])
+            required = LEVEL_REQUIREMENTS.get((r.dimension, next_level), [])
             missing = self._missing_objectives(
-                self.system.evidence.get(r.domain), required
+                self.system.evidence.get(r.dimension), required
             )
+            label = f"{r.dimension.acrf_id} {r.dimension.display_name}"
             if missing:
                 backlog.append(
-                    f"{r.domain.display_name}: advance from level "
+                    f"{label}: advance from level "
                     f"{r.awarded_level.value} to {next_level} by providing "
                     f"evidence for {', '.join(missing)} "
                     f"(priority score {priority:.1f})"
                 )
             else:
                 backlog.append(
-                    f"{r.domain.display_name}: advance from level "
+                    f"{label}: advance from level "
                     f"{r.awarded_level.value} to {next_level} "
                     f"(priority score {priority:.1f})"
                 )

@@ -10,7 +10,7 @@ from acrf.core.models import AssessmentResult
 
 def to_markdown(result: AssessmentResult) -> str:
     lines: list[str] = []
-    lines.append(f"# ACRF Assessment — {result.system_name}")
+    lines.append(f"# ACRF Assessment  - {result.system_name}")
     lines.append("")
     lines.append(f"- **Methodology version:** {result.acrf_version}")
     if result.assessment_date:
@@ -18,22 +18,27 @@ def to_markdown(result: AssessmentResult) -> str:
     lines.append(f"- **Overall mean level:** {result.overall_score():.2f}")
     lines.append("")
 
-    lines.append("## Domain scores")
+    lines.append("## Risk dimension scores")
     lines.append("")
-    lines.append("| Domain | Claimed | Awarded |")
-    lines.append("|--------|---------|---------|")
-    for r in result.domain_results:
+    lines.append("| # | Risk Dimension | AIVSS | Claimed | Awarded |")
+    lines.append("|---|----------------|-------|---------|---------|")
+    for r in result.dimension_results:
         lines.append(
-            f"| {r.domain.display_name} | {r.claimed_level.value} | "
-            f"{r.awarded_level.value} |"
+            f"| {r.dimension.acrf_id} | {r.dimension.display_name} | "
+            f"{r.dimension.aivss_score} ({r.dimension.aivss_severity}) | "
+            f"{r.claimed_level.value} | {r.awarded_level.value} |"
         )
     lines.append("")
 
-    lines.append("## Per-domain findings")
+    lines.append("## Per-dimension findings")
     lines.append("")
-    for r in result.domain_results:
-        lines.append(f"### {r.domain.display_name}")
+    for r in result.dimension_results:
+        lines.append(f"### {r.dimension.acrf_id}  - {r.dimension.display_name}")
         lines.append("")
+        lines.append(f"- **OWASP Agentic:** {r.dimension.owasp_agentic}")
+        lines.append(f"- **OWASP MCP:** {r.dimension.owasp_mcp}")
+        lines.append(f"- **AIVSS:** {r.dimension.aivss_score} ({r.dimension.aivss_severity})")
+        lines.append(f"- **Defense pattern:** {r.dimension.defense_pattern}")
         lines.append(f"- Claimed level: **{r.claimed_level.value}**")
         lines.append(f"- Awarded level: **{r.awarded_level.value}**")
         if r.notes:
@@ -51,7 +56,7 @@ def to_markdown(result: AssessmentResult) -> str:
     lines.append("## Remediation backlog")
     lines.append("")
     if not result.remediation_backlog:
-        lines.append("_No outstanding items; all domains at level 4._")
+        lines.append("_No outstanding items; all dimensions at level 4._")
     else:
         for i, item in enumerate(result.remediation_backlog, 1):
             lines.append(f"{i}. {item}")
@@ -79,16 +84,22 @@ def to_json(result: AssessmentResult) -> str:
         "acrf_version": result.acrf_version,
         "assessment_date": result.assessment_date,
         "overall_score": result.overall_score(),
-        "domain_results": [
+        "dimension_results": [
             {
-                "domain": r.domain.value,
-                "domain_display_name": r.domain.display_name,
+                "acrf_id": r.dimension.acrf_id,
+                "dimension": r.dimension.value,
+                "dimension_display_name": r.dimension.display_name,
+                "owasp_agentic": r.dimension.owasp_agentic,
+                "owasp_mcp": r.dimension.owasp_mcp,
+                "aivss_score": r.dimension.aivss_score,
+                "aivss_severity": r.dimension.aivss_severity,
+                "defense_pattern": r.dimension.defense_pattern,
                 "claimed_level": r.claimed_level.value,
                 "awarded_level": r.awarded_level.value,
                 "gaps": r.gaps,
                 "notes": r.notes,
             }
-            for r in result.domain_results
+            for r in result.dimension_results
         ],
         "remediation_backlog": result.remediation_backlog,
     }
@@ -101,4 +112,3 @@ def render(result: AssessmentResult, format: Literal["markdown", "json"] = "mark
     if format == "json":
         return to_json(result)
     raise ValueError(f"Unknown format: {format}")
-

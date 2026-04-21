@@ -2,11 +2,11 @@
 
 ## Reporting a vulnerability
 
-If you find a security vulnerability in the ACRF reference tool — for example, a way to make the CLI execute unintended code when parsing a malicious system description file, or a way to cause denial of service — please report it privately rather than opening a public issue.
+If you find a security vulnerability in the ACRF reference tool  - for example, a way to make the CLI execute unintended code when parsing a malicious system description file, or a way to cause denial of service  - please report it privately rather than opening a public issue.
 
 **How to report:**
 
-- Open a [private security advisory](https://github.com/OWNER/acrf/security/advisories/new) on GitHub, or
+- Open a [private security advisory](https://github.com/kannasekar-alt/acrf/security/advisories/new) on GitHub, or
 - Email the maintainer (see [MAINTAINERS.md](MAINTAINERS.md)) with the subject line `ACRF Security Report`.
 
 Please include:
@@ -33,9 +33,9 @@ Reporters who prefer public credit will be named in the advisory and release not
 
 **Out of scope:**
 
-- Vulnerabilities in systems *assessed by* ACRF — those belong to the system's owner, not to this project.
-- Vulnerabilities in third-party dependencies — please report those upstream first; we will track and update accordingly.
-- The methodology itself being "wrong" or incomplete — that is a methodology question, not a security issue. Please open a normal issue with label `methodology-change`.
+- Vulnerabilities in systems *assessed by* ACRF  - those belong to the system's owner, not to this project.
+- Vulnerabilities in third-party dependencies  - please report those upstream first; we will track and update accordingly.
+- The methodology itself being "wrong" or incomplete  - that is a methodology question, not a security issue. Please open a normal issue with label `methodology-change`.
 
 ## Supported versions
 

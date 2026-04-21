@@ -3,21 +3,27 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 from typing import Literal
+
+import yaml
 
 from acrf import __version__
 from acrf.core.assessment import Assessment
 from acrf.core.loader import SystemDescriptionError, load_system
 from acrf.core.report import render
 
+# Path to the bundled JSON Schema, relative to this file.
+_SCHEMA_PATH = Path(__file__).parent.parent.parent / "specs" / "system-description.schema.json"
+
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="acrf",
         description=(
-            "ACRF \u2014 Agent Communication Risk Framework. Assess the security "
+            "ACRF  - Agent Communication Risk Framework. Assess the security "
             "risk posture of agent-to-agent communications in a multi-agent "
             "system."
         ),
@@ -72,7 +78,45 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _cmd_validate(path: Path) -> int:
-    load_system(path)
+    """Validate a system description at two levels:
+
+    1. JSON Schema validation (specs/system-description.schema.json) — catches
+       structural / enum errors that the schema defines.
+    2. Loader validation — catches cross-reference errors (e.g. unknown agent IDs
+       in channels) that a schema cannot express.
+    """
+    # --- Level 1: JSON Schema ---
+    try:
+        import jsonschema  # noqa: PLC0415
+    except ImportError:
+        print(
+            "warning: jsonschema is not installed; skipping schema validation.\n"
+            "         Install it with: pip install jsonschema",
+            file=sys.stderr,
+        )
+    else:
+        if not _SCHEMA_PATH.exists():
+            print(
+                f"warning: schema file not found at {_SCHEMA_PATH}; skipping schema validation.",
+                file=sys.stderr,
+            )
+        else:
+            schema = json.loads(_SCHEMA_PATH.read_text(encoding="utf-8"))
+            raw_text = path.read_text(encoding="utf-8")
+            # Use yaml.safe_load so the same file works as both YAML and JSON input.
+            try:
+                instance = yaml.safe_load(raw_text)
+            except Exception as exc:
+                print(f"error: could not parse {path}: {exc}", file=sys.stderr)
+                return 2
+            try:
+                jsonschema.validate(instance=instance, schema=schema)
+            except jsonschema.ValidationError as exc:
+                print(f"error: schema validation failed: {exc.message}", file=sys.stderr)
+                return 2
+
+    # --- Level 2: Loader (cross-reference) validation ---
+    load_system(path)  # raises SystemDescriptionError on failure
     print(f"{path}: valid ACRF system description")
     return 0
 

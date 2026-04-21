@@ -35,16 +35,16 @@ channels:
         reversible: true
 
 evidence:
-  identity_authentication:
+  implicit_trust:
     claimed_level: 1
     artifacts:
-      - control_objective: I-1
+      - control_objective: IT-1
         artifact: "configs/oauth-clients.yaml"
-        description: "Each agent has a distinct OAuth client_id."
+        description: "Each agent verifies the other's OAuth token before acting on messages."
 
-  observability_accountability:
+  cascading_failure_blindness:
     claimed_level: 1
     artifacts:
-      - control_objective: O-1
+      - control_objective: CF-1
         artifact: "observability/access.log"
-        description: "Every A2A call logged with timestamp, sender, receiver, action."
+        description: "Every A2A call logged with timestamp, sender, receiver, action; basic circuit breaker in place."

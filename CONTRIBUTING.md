@@ -2,8 +2,8 @@
 
 Thank you for your interest in ACRF. This project welcomes two kinds of contributions:
 
-1. **Methodology contributions** — proposals to add, clarify, or refine the ACRF methodology itself (the five domains, their control objectives, their maturity scales).
-2. **Reference tool contributions** — bug fixes, new features, better error messages, additional output formats, and anything else that makes the Python package more useful to practitioners.
+1. **Methodology contributions**  - proposals to add, clarify, or refine the ACRF methodology itself (the ten risk dimensions, their control objectives, their OWASP cross-mappings, their AIVSS scores, their maturity scales).
+2. **Reference tool contributions**  - bug fixes, new features, better error messages, additional output formats, and anything else that makes the Python package more useful to practitioners.
 
 Both are valuable. Both are reviewed against the bar "does this make ACRF more useful to someone actually doing an assessment?"
 
@@ -32,9 +32,9 @@ Both are valuable. Both are reviewed against the bar "does this make ACRF more u
 
 Open a GitHub issue with the label `methodology-change`. The issue should include:
 
-- **Motivation** — what problem does the change solve? A real-world scenario or a specific ambiguity is ideal.
-- **Proposed change** — the text as you would have it read, ideally as a diff.
-- **Impact on existing assessments** — would anyone scoring a system today need to rescore?
+- **Motivation**  - what problem does the change solve? A real-world scenario or a specific ambiguity is ideal.
+- **Proposed change**  - the text as you would have it read, ideally as a diff.
+- **Impact on existing assessments**  - would anyone scoring a system today need to rescore?
 
 Methodology changes go through a public comment period before being merged. See [docs/governance.md](docs/governance.md) for the timeline and process.
 
@@ -59,7 +59,7 @@ For bug fixes and small improvements, open a PR directly. For larger changes (ne
 
 ## Scope discipline
 
-ACRF is deliberately narrow. Contributions that expand scope — to cover the model adversarial surface, the application infrastructure surface, or generic AI governance — are likely to be declined, with thanks. The discipline of staying narrow is what makes the methodology adoptable; broadening it is a step away from that.
+ACRF is deliberately narrow. Contributions that expand scope  - to cover the model adversarial surface, the application infrastructure surface, or generic AI governance  - are likely to be declined, with thanks. The discipline of staying narrow is what makes the methodology adoptable; broadening it is a step away from that.
 
 ## Code of Conduct
 

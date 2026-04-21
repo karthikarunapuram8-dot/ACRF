@@ -10,7 +10,7 @@
 - [ ] Reference tool: new feature or improvement
 - [ ] Documentation only
 - [ ] Methodology clarification (non-normative wording)
-- [ ] Methodology change (normative — please also open a `methodology-change` issue if you haven't already)
+- [ ] Methodology change (normative  - please also open a `methodology-change` issue if you haven't already)
 
 ## Checklist
 

@@ -21,31 +21,48 @@ def result():
 
 def test_markdown_includes_header_and_table(result):
     md = to_markdown(result)
-    assert md.startswith("# ACRF Assessment —")
-    assert "| Domain | Claimed | Awarded |" in md
-    assert "Identity & Authentication" in md
+    assert md.startswith("# ACRF Assessment  -")
+    assert "| # | Risk Dimension | AIVSS | Claimed | Awarded |" in md
+    assert "Implicit Trust Between Agents" in md
     assert "Remediation backlog" in md
 
 
-def test_markdown_mentions_all_domains(result):
+def test_markdown_mentions_all_dimensions(result):
     md = to_markdown(result)
-    for domain_name in [
-        "Identity & Authentication",
-        "Intent & Authorization",
-        "Message Integrity & Confidentiality",
-        "Behavioral Boundaries",
-        "Observability & Accountability",
+    for dim_name in [
+        "Implicit Trust Between Agents",
+        "No Standard Agent Identity",
+        "MCP Server Sprawl",
+        "Memory Poisoning",
+        "Supply Chain Toxicity",
+        "Config Files = Execution Vectors",
+        "Multi-Turn Defense Collapse",
+        "Cascading Failure Blindness",
+        "Semantic Bypass",
+        "Safety Controls Not Self-Protecting",
     ]:
-        assert domain_name in md
+        assert dim_name in md
+
+
+def test_markdown_includes_cross_mappings(result):
+    md = to_markdown(result)
+    assert "OWASP Agentic" in md
+    assert "OWASP MCP" in md
+    assert "AIVSS" in md
+    assert "Defense pattern" in md
 
 
 def test_json_is_valid_and_structured(result):
     payload = json.loads(to_json(result))
     assert payload["acrf_version"] == "0.1"
     assert payload["system_name"] == "Travel Booking Multi-Agent System"
-    assert len(payload["domain_results"]) == 5
-    for dr in payload["domain_results"]:
-        assert "domain" in dr
+    assert len(payload["dimension_results"]) == 10
+    for dr in payload["dimension_results"]:
+        assert "acrf_id" in dr
+        assert "dimension" in dr
+        assert "owasp_agentic" in dr
+        assert "owasp_mcp" in dr
+        assert "aivss_score" in dr
         assert "claimed_level" in dr
         assert "awarded_level" in dr
         assert 0 <= dr["claimed_level"] <= 4

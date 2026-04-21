@@ -1,5 +1,5 @@
 name: Methodology change proposal
-description: Propose an addition, clarification, or refinement to the ACRF methodology itself (the five domains, control objectives, or maturity scales).
+description: Propose an addition, clarification, or refinement to the ACRF methodology itself (the ten risk dimensions, control objectives, OWASP cross-mappings, AIVSS scores, or maturity scales).
 title: "[methodology] "
 labels: ["methodology-change"]
 body:
@@ -16,7 +16,7 @@ body:
       options:
         - Clarification (wording, example, evidence suggestion)
         - Non-breaking addition (new optional control objective, new note)
-        - Breaking change (altered domain, scale, or scoring rule)
+        - Breaking change (altered dimension, AIVSS score, scale, or scoring rule)
     validations:
       required: true
 

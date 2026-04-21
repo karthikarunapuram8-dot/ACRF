@@ -11,10 +11,10 @@ from acrf.core.models import (
     Agent,
     BlastRadius,
     Channel,
-    Domain,
     Evidence,
     EvidenceArtifact,
     MaturityLevel,
+    RiskDimension,
     System,
 )
 
@@ -22,7 +22,7 @@ EXAMPLE = Path(__file__).parent.parent / "examples" / "travel-booking-agents.yam
 
 
 def _minimal_system(
-    evidence: dict[Domain, Evidence] | None = None,
+    evidence: dict[RiskDimension, Evidence] | None = None,
     channels: list[Channel] | None = None,
 ) -> System:
     default_channels = [
@@ -47,100 +47,111 @@ def _minimal_system(
     )
 
 
-def test_all_domains_score_zero_without_evidence():
+def test_all_dimensions_score_zero_without_evidence():
     result = Assessment(_minimal_system()).run()
-    for r in result.domain_results:
+    for r in result.dimension_results:
         assert r.awarded_level == MaturityLevel.NONE
         assert r.claimed_level == MaturityLevel.NONE
     assert result.overall_score() == 0.0
 
 
-def test_evidence_for_i1_awards_level_1():
+def test_evidence_for_it1_awards_level_1():
     evidence = {
-        Domain.IDENTITY_AUTHENTICATION: Evidence(
+        RiskDimension.IMPLICIT_TRUST: Evidence(
             claimed_level=MaturityLevel.INITIAL,
-            artifacts=[EvidenceArtifact(control_objective="I-1", artifact="x")],
+            artifacts=[EvidenceArtifact(control_objective="IT-1", artifact="x")],
         )
     }
     result = Assessment(_minimal_system(evidence=evidence)).run()
-    ident = result.get(Domain.IDENTITY_AUTHENTICATION)
-    assert ident.awarded_level == MaturityLevel.INITIAL
+    it = result.get(RiskDimension.IMPLICIT_TRUST)
+    assert it.awarded_level == MaturityLevel.INITIAL
 
 
 def test_missing_prerequisite_caps_level():
-    # Claim level 3 but only provide I-2 and I-3 evidence (missing I-1).
+    # Claim level 3 but only provide IT-2 and IT-3 evidence (missing IT-1).
     evidence = {
-        Domain.IDENTITY_AUTHENTICATION: Evidence(
+        RiskDimension.IMPLICIT_TRUST: Evidence(
             claimed_level=MaturityLevel.MANAGED,
             artifacts=[
-                EvidenceArtifact(control_objective="I-2", artifact="x"),
-                EvidenceArtifact(control_objective="I-3", artifact="y"),
+                EvidenceArtifact(control_objective="IT-2", artifact="x"),
+                EvidenceArtifact(control_objective="IT-3", artifact="y"),
             ],
         )
     }
     result = Assessment(_minimal_system(evidence=evidence)).run()
-    ident = result.get(Domain.IDENTITY_AUTHENTICATION)
-    # Level 1 requires I-1, which is missing.
-    assert ident.awarded_level == MaturityLevel.NONE
-    assert any("I-1" in gap for gap in ident.gaps)
+    it = result.get(RiskDimension.IMPLICIT_TRUST)
+    # Level 1 requires IT-1, which is missing.
+    assert it.awarded_level == MaturityLevel.NONE
+    assert any("IT-1" in gap for gap in it.gaps)
 
 
 def test_claim_above_evidence_produces_note():
     evidence = {
-        Domain.IDENTITY_AUTHENTICATION: Evidence(
+        RiskDimension.IMPLICIT_TRUST: Evidence(
             claimed_level=MaturityLevel.OPTIMIZED,
-            artifacts=[EvidenceArtifact(control_objective="I-1", artifact="x")],
+            artifacts=[EvidenceArtifact(control_objective="IT-1", artifact="x")],
         )
     }
     result = Assessment(_minimal_system(evidence=evidence)).run()
-    ident = result.get(Domain.IDENTITY_AUTHENTICATION)
-    assert ident.awarded_level == MaturityLevel.INITIAL
-    assert ident.claimed_level == MaturityLevel.OPTIMIZED
-    assert any("not supported" in note for note in ident.notes)
+    it = result.get(RiskDimension.IMPLICIT_TRUST)
+    assert it.awarded_level == MaturityLevel.INITIAL
+    assert it.claimed_level == MaturityLevel.OPTIMIZED
+    assert any("not supported" in note for note in it.notes)
 
 
 def test_full_evidence_awards_level_4():
     evidence = {
-        Domain.IDENTITY_AUTHENTICATION: Evidence(
+        RiskDimension.IMPLICIT_TRUST: Evidence(
             claimed_level=MaturityLevel.OPTIMIZED,
             artifacts=[
                 EvidenceArtifact(control_objective=co, artifact=co)
-                for co in ["I-1", "I-2", "I-3", "I-4"]
+                for co in ["IT-1", "IT-2", "IT-3", "IT-4"]
             ],
         )
     }
     result = Assessment(_minimal_system(evidence=evidence)).run()
-    ident = result.get(Domain.IDENTITY_AUTHENTICATION)
-    assert ident.awarded_level == MaturityLevel.OPTIMIZED
+    it = result.get(RiskDimension.IMPLICIT_TRUST)
+    assert it.awarded_level == MaturityLevel.OPTIMIZED
 
 
-def test_bundled_example_scoring_matches_expected():
+def test_bundled_example_scoring():
     system = load_system(EXAMPLE)
     result = Assessment(system).run()
 
-    assert result.get(Domain.IDENTITY_AUTHENTICATION).awarded_level == MaturityLevel.MANAGED
-    assert result.get(Domain.INTENT_AUTHORIZATION).awarded_level == MaturityLevel.DEFINED
+    # Implicit Trust: IT-1, IT-2, IT-3 → level 3
+    assert result.get(RiskDimension.IMPLICIT_TRUST).awarded_level == MaturityLevel.MANAGED
+    # No Standard Identity: SI-1, SI-2, SI-3 → level 3
+    assert result.get(RiskDimension.NO_STANDARD_IDENTITY).awarded_level == MaturityLevel.MANAGED
+    # MCP Server Sprawl: SS-1 → level 1
+    assert result.get(RiskDimension.MCP_SERVER_SPRAWL).awarded_level == MaturityLevel.INITIAL
+    # Memory Poisoning: MP-1 → level 1
+    assert result.get(RiskDimension.MEMORY_POISONING).awarded_level == MaturityLevel.INITIAL
+    # Supply Chain: SC-1, SC-2 → level 2
+    assert result.get(RiskDimension.SUPPLY_CHAIN_TOXICITY).awarded_level == MaturityLevel.DEFINED
+    # Config Execution: CE-1, CE-2 → level 2
+    assert result.get(RiskDimension.CONFIG_EXECUTION_VECTORS).awarded_level == MaturityLevel.DEFINED
+    # Multi-Turn: MT-1 → level 1
     assert (
-        result.get(Domain.MESSAGE_INTEGRITY_CONFIDENTIALITY).awarded_level
+        result.get(RiskDimension.MULTI_TURN_DEFENSE_COLLAPSE).awarded_level
+        == MaturityLevel.INITIAL
+    )
+    # Cascading Failure: CF-1, CF-2 → level 2
+    assert (
+        result.get(RiskDimension.CASCADING_FAILURE_BLINDNESS).awarded_level
         == MaturityLevel.DEFINED
     )
-    # B-1 evidence exists; per methodology, levels 1 and 2 both gate on B-1
-    # evidence being present. L2 additionally requires calibration, which the
-    # assessment cannot verify from file — hence the calibration review note.
-    assert result.get(Domain.BEHAVIORAL_BOUNDARIES).awarded_level == MaturityLevel.DEFINED
-    assert any(
-        "calibration" in note
-        for note in result.get(Domain.BEHAVIORAL_BOUNDARIES).notes
-    )
+    # Semantic Bypass: SB-1 → level 1
+    assert result.get(RiskDimension.SEMANTIC_BYPASS).awarded_level == MaturityLevel.INITIAL
+    # Safety Controls: SP-1 → level 1
     assert (
-        result.get(Domain.OBSERVABILITY_ACCOUNTABILITY).awarded_level == MaturityLevel.DEFINED
+        result.get(RiskDimension.SAFETY_CONTROLS_NOT_SELF_PROTECTING).awarded_level
+        == MaturityLevel.INITIAL
     )
 
 
-def test_backlog_prioritizes_higher_criticality_domain():
-    # System with a high-blast-radius irreversible action should push Domain 4
-    # (Behavioral Boundaries) up the priority list when both D4 and some other
-    # domain have equal raw gaps.
+def test_backlog_prioritizes_higher_criticality_dimension():
+    # System with a critical irreversible action should push safety-related
+    # dimensions up the priority list.
     channels = [
         Channel(
             id="ch1",
@@ -154,14 +165,20 @@ def test_backlog_prioritizes_higher_criticality_domain():
     ]
     result = Assessment(_minimal_system(channels=channels)).run()
 
-    # First backlog item should reference Behavioral Boundaries.
+    # Safety Controls Not Self-Protecting (AIVSS 9.5 + high-blast bonus)
+    # should be near the top of the backlog.
     assert result.remediation_backlog
-    assert "Behavioral Boundaries" in result.remediation_backlog[0]
+    safety_positions = [
+        i for i, item in enumerate(result.remediation_backlog)
+        if "Safety Controls" in item
+    ]
+    assert safety_positions, "Safety Controls should appear in backlog"
+    assert safety_positions[0] <= 2, "Safety Controls should be in top 3"
 
 
-def test_behavioral_boundaries_calibration_note_appears_when_warranted():
+def test_safety_controls_note_appears_when_warranted():
     # When the system has high-blast-radius actions AND reaches level >= 2 for
-    # Domain 4, the assessor should see a note prompting calibration review.
+    # ACRF-10, the assessor should see a note about immutable guardrails.
     channels = [
         Channel(
             id="ch1",
@@ -174,20 +191,40 @@ def test_behavioral_boundaries_calibration_note_appears_when_warranted():
         )
     ]
     evidence = {
-        Domain.BEHAVIORAL_BOUNDARIES: Evidence(
+        RiskDimension.SAFETY_CONTROLS_NOT_SELF_PROTECTING: Evidence(
             claimed_level=MaturityLevel.DEFINED,
-            artifacts=[EvidenceArtifact(control_objective="B-1", artifact="x")],
+            artifacts=[
+                EvidenceArtifact(control_objective="SP-1", artifact="x"),
+                EvidenceArtifact(control_objective="SP-2", artifact="y"),
+            ],
         )
     }
     system = _minimal_system(evidence=evidence, channels=channels)
     result = Assessment(system).run()
-    b = result.get(Domain.BEHAVIORAL_BOUNDARIES)
-    assert b.awarded_level == MaturityLevel.DEFINED
-    assert any("calibration" in note for note in b.notes)
+    sp = result.get(RiskDimension.SAFETY_CONTROLS_NOT_SELF_PROTECTING)
+    assert sp.awarded_level == MaturityLevel.DEFINED
+    assert any("immutable" in note for note in sp.notes)
 
 
 def test_summary_is_renderable():
     result = Assessment(_minimal_system()).run()
     text = result.summary()
     assert "ACRF Assessment" in text
-    assert "Identity & Authentication" in text
+    assert "ACRF-01" in text
+    assert "Implicit Trust" in text
+
+
+def test_ten_dimensions_are_assessed():
+    """Every assessment should produce results for all 10 risk dimensions."""
+    result = Assessment(_minimal_system()).run()
+    assert len(result.dimension_results) == 10
+    assessed_dims = {r.dimension for r in result.dimension_results}
+    assert assessed_dims == set(RiskDimension)
+
+
+def test_backward_compat_domain_results_alias():
+    """The .domain_results alias should still work for backward compatibility."""
+    result = Assessment(_minimal_system()).run()
+    assert result.domain_results is result.dimension_results
+    for r in result.domain_results:
+        assert r.domain is r.dimension
