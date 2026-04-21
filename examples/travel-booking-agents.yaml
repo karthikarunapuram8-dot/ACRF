@@ -1,0 +1,161 @@
+acrf_version: "0.1"
+
+system:
+  name: "Travel Booking Multi-Agent System"
+  description: >-
+    A system where a user-facing travel concierge agent coordinates with
+    specialized booking agents (flights, hotels, car rental) and an
+    external third-party deal-finder agent to complete a trip booking.
+  owner: "example-org/travel-platform"
+  assessment_date: "2026-04-20"
+
+agents:
+  - id: concierge
+    name: "Travel Concierge"
+    role: orchestrator
+    identity_scheme: mtls-spiffe
+    operates_on_behalf_of: user
+
+  - id: flight-agent
+    name: "Flight Booking Agent"
+    role: service_agent
+    identity_scheme: mtls-spiffe
+    operates_on_behalf_of: service
+
+  - id: hotel-agent
+    name: "Hotel Booking Agent"
+    role: service_agent
+    identity_scheme: mtls-spiffe
+    operates_on_behalf_of: service
+
+  - id: car-agent
+    name: "Car Rental Agent"
+    role: service_agent
+    identity_scheme: mtls-spiffe
+    operates_on_behalf_of: service
+
+  - id: deal-finder
+    name: "Third-Party Deal Finder"
+    role: third_party
+    identity_scheme: oauth-client-credentials
+    operates_on_behalf_of: service
+
+trust_boundaries:
+  - id: tb-internal-external
+    name: "Internal / Third-Party"
+    description: "The boundary between our own agents and the deal-finder."
+
+channels:
+  - id: ch-concierge-flight
+    sender: concierge
+    receiver: flight-agent
+    transport: grpc
+    message_format: protobuf
+    crosses_trust_boundary: false
+    synchronous: true
+    actions:
+      - name: search_flights
+        blast_radius: low
+        reversible: true
+      - name: book_flight
+        blast_radius: high
+        reversible: false
+      - name: cancel_flight
+        blast_radius: medium
+        reversible: true
+
+  - id: ch-concierge-hotel
+    sender: concierge
+    receiver: hotel-agent
+    transport: grpc
+    message_format: protobuf
+    crosses_trust_boundary: false
+    synchronous: true
+    actions:
+      - name: search_hotels
+        blast_radius: low
+        reversible: true
+      - name: book_hotel
+        blast_radius: high
+        reversible: false
+      - name: cancel_hotel
+        blast_radius: medium
+        reversible: true
+
+  - id: ch-concierge-car
+    sender: concierge
+    receiver: car-agent
+    transport: grpc
+    message_format: protobuf
+    crosses_trust_boundary: false
+    synchronous: true
+    actions:
+      - name: search_cars
+        blast_radius: low
+        reversible: true
+      - name: book_car
+        blast_radius: high
+        reversible: false
+
+  - id: ch-concierge-deals
+    sender: concierge
+    receiver: deal-finder
+    transport: https
+    message_format: json-rpc
+    crosses_trust_boundary: true
+    synchronous: true
+    actions:
+      - name: query_deals
+        blast_radius: low
+        reversible: true
+
+evidence:
+  identity_authentication:
+    claimed_level: 3
+    artifacts:
+      - control_objective: I-1
+        artifact: "runbooks/spiffe-provisioning.md"
+        description: "SPIFFE-based identity provisioning, distinct agent SVIDs per workload."
+      - control_objective: I-2
+        artifact: "configs/envoy-mtls.yaml"
+        description: "Envoy sidecar configuration enforcing mTLS verification on receipt."
+      - control_objective: I-3
+        artifact: "runbooks/credential-rotation-2026-q1.md"
+        description: "Quarterly SVID rotation; last rotation executed 2026-02-15."
+
+  intent_authorization:
+    claimed_level: 2
+    artifacts:
+      - control_objective: A-1
+        artifact: "policies/agent-authz.rego"
+        description: "OPA policy expressing permitted (agent, action) pairs."
+      - control_objective: A-2
+        artifact: "tests/test_authz_least_privilege.py"
+        description: "Test cases verifying that flight-agent cannot invoke hotel actions, etc."
+
+  message_integrity_confidentiality:
+    claimed_level: 2
+    artifacts:
+      - control_objective: M-1
+        artifact: "configs/envoy-mtls.yaml"
+        description: "TLS 1.3 with mutual authentication on all internal channels."
+      - control_objective: M-2
+        artifact: "services/concierge/replay_guard.py"
+        description: "Nonce-based replay detection with 5-minute window."
+
+  behavioral_boundaries:
+    claimed_level: 1
+    artifacts:
+      - control_objective: B-1
+        artifact: "configs/rate-limits.yaml"
+        description: "Rate limits exist per agent per minute but not calibrated to action blast radius."
+
+  observability_accountability:
+    claimed_level: 2
+    artifacts:
+      - control_objective: O-1
+        artifact: "observability/log-schema.md"
+        description: "Every A2A message logged with sender, receiver, action, user-id, trace-id."
+      - control_objective: O-2
+        artifact: "observability/trace-example.json"
+        description: "Sample distributed trace spanning concierge -> flight-agent -> payment."

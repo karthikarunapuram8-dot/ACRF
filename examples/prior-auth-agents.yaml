@@ -1,0 +1,124 @@
+acrf_version: "0.1"
+
+system:
+  name: "Clinical Prior-Authorization Agent System"
+  description: >-
+    A provider-side clinical agent assembles prior-authorization requests,
+    coordinates with an internal EHR-lookup agent, and submits to a payer's
+    third-party authorization agent across an organizational trust boundary.
+    This example exercises cross-boundary communication and a mix of
+    reversible and irreversible actions.
+  owner: "example-health/prior-auth-platform"
+  assessment_date: "2026-04-20"
+
+agents:
+  - id: clinician-agent
+    name: "Clinician-Facing Agent"
+    role: orchestrator
+    identity_scheme: oauth-user-delegated
+    operates_on_behalf_of: user
+
+  - id: ehr-agent
+    name: "EHR Lookup Agent"
+    role: service_agent
+    identity_scheme: mtls-spiffe
+    operates_on_behalf_of: service
+
+  - id: policy-agent
+    name: "Coverage Policy Agent"
+    role: service_agent
+    identity_scheme: mtls-spiffe
+    operates_on_behalf_of: service
+
+  - id: payer-auth-agent
+    name: "Payer Prior-Authorization Agent"
+    role: third_party
+    identity_scheme: oauth-client-credentials
+    operates_on_behalf_of: service
+
+trust_boundaries:
+  - id: tb-provider-payer
+    name: "Provider / Payer"
+    description: "The boundary between the provider's internal agents and the payer."
+
+channels:
+  - id: ch-clinician-ehr
+    sender: clinician-agent
+    receiver: ehr-agent
+    transport: grpc
+    message_format: protobuf
+    crosses_trust_boundary: false
+    synchronous: true
+    actions:
+      - name: fetch_patient_record
+        blast_radius: medium
+        reversible: true
+      - name: fetch_clinical_note
+        blast_radius: medium
+        reversible: true
+
+  - id: ch-clinician-policy
+    sender: clinician-agent
+    receiver: policy-agent
+    transport: grpc
+    message_format: protobuf
+    crosses_trust_boundary: false
+    synchronous: true
+    actions:
+      - name: lookup_coverage_policy
+        blast_radius: low
+        reversible: true
+
+  - id: ch-clinician-payer
+    sender: clinician-agent
+    receiver: payer-auth-agent
+    transport: https
+    message_format: json-rpc
+    crosses_trust_boundary: true
+    synchronous: true
+    actions:
+      - name: submit_prior_auth_request
+        blast_radius: critical
+        reversible: false
+      - name: check_prior_auth_status
+        blast_radius: low
+        reversible: true
+
+evidence:
+  identity_authentication:
+    claimed_level: 2
+    artifacts:
+      - control_objective: I-1
+        artifact: "runbooks/spiffe-workload-identity.md"
+        description: "Internal agents have SPIFFE SVIDs; payer uses OAuth client credentials."
+      - control_objective: I-2
+        artifact: "configs/mesh-mtls-policy.yaml"
+        description: "Mesh-level mTLS verification on all internal channels."
+
+  intent_authorization:
+    claimed_level: 1
+    artifacts:
+      - control_objective: A-1
+        artifact: "policies/agent-permissions.md"
+        description: "Per-agent permission lists exist but not expressed in machine-enforced policy."
+
+  message_integrity_confidentiality:
+    claimed_level: 2
+    artifacts:
+      - control_objective: M-1
+        artifact: "configs/mesh-mtls-policy.yaml"
+        description: "TLS 1.3 mutual authentication on all channels."
+      - control_objective: M-2
+        artifact: "services/clinician-agent/idempotency.py"
+        description: "Idempotency keys on submit; replays are detected and returned as duplicates."
+
+  behavioral_boundaries:
+    claimed_level: 0
+    artifacts: []
+
+  observability_accountability:
+    claimed_level: 1
+    artifacts:
+      - control_objective: O-1
+        artifact: "logging/audit-pipeline.md"
+        description: "All A2A invocations logged with caller, callee, action, patient-id."

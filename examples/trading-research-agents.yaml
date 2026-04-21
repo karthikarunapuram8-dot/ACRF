@@ -1,0 +1,155 @@
+acrf_version: "0.1"
+
+system:
+  name: "Automated Trading Research Assistant"
+  description: >-
+    A research-oriented multi-agent system where a user-facing analyst agent
+    coordinates with a market-data agent, a portfolio-modelling agent, and an
+    external third-party news-summary agent. A separate execution agent can
+    place actual trades when the analyst agent recommends and the user
+    approves. Cross-boundary channels exist to both the third-party news
+    service and to the brokerage execution venue.
+  owner: "example-org/research-platform"
+  assessment_date: "2026-04-18"
+
+agents:
+  - id: analyst
+    name: "Research Analyst Agent"
+    role: orchestrator
+    identity_scheme: oauth2-jwt
+    operates_on_behalf_of: user
+
+  - id: market-data
+    name: "Market Data Agent"
+    role: service_agent
+    identity_scheme: oauth2-jwt
+    operates_on_behalf_of: service
+
+  - id: portfolio-model
+    name: "Portfolio Modelling Agent"
+    role: service_agent
+    identity_scheme: oauth2-jwt
+    operates_on_behalf_of: service
+
+  - id: news-summary
+    name: "Third-Party News Summary Agent"
+    role: third_party
+    identity_scheme: api-key
+    operates_on_behalf_of: service
+
+  - id: execution
+    name: "Trade Execution Agent"
+    role: service_agent
+    identity_scheme: oauth2-jwt
+    operates_on_behalf_of: user
+
+trust_boundaries:
+  - id: tb-third-party
+    name: "Internal / Third-Party News"
+    description: "Boundary between internal agents and the third-party news summarizer."
+  - id: tb-brokerage
+    name: "Internal / Brokerage Venue"
+    description: "Boundary between internal agents and the external brokerage API."
+
+channels:
+  - id: ch-analyst-marketdata
+    sender: analyst
+    receiver: market-data
+    transport: grpc
+    message_format: protobuf
+    crosses_trust_boundary: false
+    synchronous: true
+    actions:
+      - name: get_quote
+        blast_radius: low
+        reversible: true
+      - name: get_history
+        blast_radius: low
+        reversible: true
+
+  - id: ch-analyst-portfolio
+    sender: analyst
+    receiver: portfolio-model
+    transport: grpc
+    message_format: protobuf
+    crosses_trust_boundary: false
+    synchronous: true
+    actions:
+      - name: simulate_allocation
+        blast_radius: low
+        reversible: true
+      - name: get_risk_profile
+        blast_radius: low
+        reversible: true
+
+  - id: ch-analyst-news
+    sender: analyst
+    receiver: news-summary
+    transport: https
+    message_format: json
+    crosses_trust_boundary: true
+    synchronous: true
+    actions:
+      - name: summarize_topic
+        blast_radius: low
+        reversible: true
+
+  - id: ch-analyst-execution
+    sender: analyst
+    receiver: execution
+    transport: grpc
+    message_format: protobuf
+    crosses_trust_boundary: false
+    synchronous: true
+    actions:
+      - name: submit_order
+        blast_radius: critical
+        reversible: false
+      - name: cancel_order
+        blast_radius: medium
+        reversible: true
+
+evidence:
+  identity_authentication:
+    claimed_level: 2
+    artifacts:
+      - control_objective: I-1
+        artifact: "iam/agent-identity-registry.md"
+        description: "Every agent has a service account with a dedicated OAuth2 client ID."
+      - control_objective: I-2
+        artifact: "gateway/jwt-verification.yaml"
+        description: "API gateway verifies JWT signatures on every inbound call."
+
+  intent_authorization:
+    claimed_level: 2
+    artifacts:
+      - control_objective: A-1
+        artifact: "policies/agent-action-matrix.yaml"
+        description: "Matrix enumerating (agent, action) pairs with allow/deny."
+      - control_objective: A-2
+        artifact: "tests/test_least_privilege_analyst.py"
+        description: "Tests verify analyst cannot directly invoke submit_order; must go through user approval."
+
+  message_integrity_confidentiality:
+    claimed_level: 1
+    artifacts:
+      - control_objective: M-1
+        artifact: "infra/tls-config.md"
+        description: "TLS 1.3 on all channels, including to third parties."
+
+  behavioral_boundaries:
+    claimed_level: 0
+    artifacts: []
+
+  observability_accountability:
+    claimed_level: 3
+    artifacts:
+      - control_objective: O-1
+        artifact: "observability/schema.md"
+        description: "All A2A messages logged with sender, receiver, user principal, trace ID."
+      - control_objective: O-2
+        artifact: "observability/trace-examples/"
+        description: "Distributed tracing via OpenTelemetry; sample trace for submit_order flow provided."
+      - control_objective: O-3
+        artifact: "observability/log-integrity.md"
+        description: "Logs streamed to append-only store; integrity validated nightly."

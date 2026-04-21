@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+title: "ACRF: Agent Communication Risk Framework"
+message: "If you use ACRF in your work, please cite it as below."
+type: software
+authors:
+  - family-names: Sekar
+    given-names: Kannappan
+    orcid: "https://orcid.org/0009-0003-7470-1432"
+repository-code: "https://github.com/kannasekar-alt/acrf"
+url: "https://github.com/kannasekar-alt/acrf"
+abstract: >-
+  ACRF is a methodology and reference tool for assessing and mitigating
+  risk in agent-to-agent (A2A) communications. It defines five assessment
+  domains — Identity & Authentication, Intent & Authorization, Message
+  Integrity & Confidentiality, Behavioral Boundaries, and Observability
+  & Accountability — with associated control objectives, evidence
+  requirements, and maturity scales.
+keywords:
+  - ai-security
+  - agent-security
+  - multi-agent-systems
+  - agent-to-agent
+  - a2a
+  - llm-security
+  - ai-risk
+  - threat-modeling
+license: Apache-2.0
+version: 0.1.0
+date-released: "2026-04-20"
