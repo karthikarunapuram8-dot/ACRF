@@ -1,37 +1,46 @@
-# ACRF - Agent Communication Risk Framework
+# ACRF — Agent Communication Risk Framework
 
-**A methodology and reference tooling for assessing and mitigating risk in agent-to-agent (A2A) communications.**
+**A cross-framework risk methodology for securing agent-to-agent (A2A) communications, mapping OWASP Agentic Top 10 and OWASP MCP Top 10 through the agent communication layer with AIVSS severity scoring.**
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![CI](https://github.com/OWNER/acrf/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/acrf/actions/workflows/ci.yml)
+[![CI](https://github.com/kannasekar-alt/acrf/actions/workflows/ci.yml/badge.svg)](https://github.com/kannasekar-alt/acrf/actions/workflows/ci.yml)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
 ---
 
+## Origin
+
+ACRF was introduced at **RSA Conference 2026** in the virtual seminar *"My AI Will Call Your AI: Securing Agent-to-Agent Communication"* by **Kanna Sekar** (Google) and **Ravi Karthick Sankara Narayanan** (Deloitte). [RSAC session listing](https://www.rsaconference.com/Library/virtual-seminar/hds-22-agentic-ai-challenges-increased-autonomy)
+
 ## What is ACRF?
 
-As autonomous AI agents begin communicating with other agents - placing orders, negotiating, sharing context, invoking tools - the attack surface shifts. Existing AI security work focuses on *model* risks (prompt injection, jailbreaks, data leakage) or *infrastructure* risks (the stack that runs the model). **ACRF addresses the gap between them: the communication layer where agents talk to each other.**
+As autonomous AI agents begin communicating with other agents — placing orders, negotiating, sharing context, invoking tools — the attack surface shifts. Existing AI security work focuses on *model* risks (prompt injection, jailbreaks, data leakage) or *infrastructure* risks (the stack that runs the model). Neither MCP nor A2A protocol alone solves all trust failures. **ACRF addresses the gap between them: the communication layer where agents talk to each other.**
 
-ACRF is a **methodology** (how to assess A2A communication risk) plus a **reference tool** (an open-source Python implementation) so practitioners can adopt it immediately, not eventually.
+ACRF defines **10 critical risk dimensions** for agent-to-agent communication security, each cross-mapped to the OWASP Agentic Top 10 (ASI) and OWASP MCP Top 10, scored with AIVSS (AI Vulnerability Severity Scoring), and paired with a concrete defense pattern.
 
 It is designed to be:
 
-- **Narrow enough to adopt tomorrow.** Five assessment domains, a scoring rubric, and a CLI.
-- **Complementary to existing work.** Aligns with MITRE ATLAS, OWASP Top 10 for LLMs, NIST AI RMF, and Google's SAIF. Does not replace them.
-- **Evidence-producing.** Assessments generate machine-readable reports suitable for audits, procurement, and regulatory evidence.
+- **Cross-framework, not siloed.** Each ACRF risk dimension maps directly to OWASP Agentic Top 10 and OWASP MCP Top 10 entries, with AIVSS severity scores. Practitioners get one view across three bodies of work.
+- **Narrow enough to adopt tomorrow.** Ten risk dimensions, a scoring rubric, a CLI, and machine-readable reports.
+- **Evidence-producing.** Assessments generate reports suitable for audits, procurement, and regulatory evidence.
 
-## The Five Assessment Domains
+## The 10 ACRF Risk Dimensions
 
-| # | Domain | Question it answers |
-|---|--------|----------------------|
-| 1 | **Identity & Authentication** | Can each agent prove who it is, and does the other side verify? |
-| 2 | **Intent & Authorization** | Does the requesting agent have the right to ask for what it's asking? |
-| 3 | **Message Integrity & Confidentiality** | Is the message tamper-evident and appropriately protected in transit and at rest? |
-| 4 | **Behavioral Boundaries** | Are there enforced constraints on what the agent can do as a result of a message? |
-| 5 | **Observability & Accountability** | Can a human reconstruct what happened, in what order, and why? |
+| # | Risk Dimension | OWASP Agentic | OWASP MCP | AIVSS | Defense Pattern |
+|---|----------------|---------------|-----------|-------|-----------------|
+| 01 | **Implicit Trust Between Agents** | ASI07 Insecure Inter-Agent | MCP07 Insufficient Auth | Critical (9.2) | Warrant delegation, mTLS, signed Agent Cards |
+| 02 | **No Standard Agent Identity** | ASI03 Identity & Privilege | MCP01 Token Mismanagement | Critical (9.0) | Agent Naming Service, OAuth 2.1, scoped tokens |
+| 03 | **MCP Server Sprawl** | ASI04 Supply Chain Vulns | MCP09 Shadow MCP Servers | High (8.4) | Agent inventory, mcp-scan, AIBOM |
+| 04 | **Memory Poisoning** | ASI06 Memory & Context | MCP06 Intent Flow Subversion | Critical (9.1) | Namespace isolation, contextual integrity |
+| 05 | **Supply Chain Toxicity** | ASI04 Supply Chain Vulns | MCP03, MCP04 Tool Poisoning | Critical (9.3) | Lock dependency versions, skill-scanner |
+| 06 | **Config Files = Execution Vectors** | ASI05 Unexpected Code Exec | MCP05 Command Injection | High (8.7) | Sandboxing, read-only configs |
+| 07 | **Multi-Turn Defense Collapse** | ASI01 Goal Hijack | MCP06 Intent Flow Subversion | Critical (9.4) | Deterministic intermediaries, session limits |
+| 08 | **Cascading Failure Blindness** | ASI08 Cascading Failures | MCP08 Lack of Audit | High (8.5) | Circuit breakers, agent-aware SIEM |
+| 09 | **Semantic Bypass** | ASI09 Human-Agent Trust | MCP10 Context Over-Sharing | High (8.6) | Guardian agents, intent validation |
+| 10 | **Safety Controls Not Self-Protecting** | ASI10 Rogue Agents | MCP02 Privilege Escalation | Critical (9.5) | Least agency, immutable guardrails |
 
-Each domain has concrete control objectives, evidence requirements, and a 0–4 maturity scale. See [`docs/methodology.md`](docs/methodology.md) for the full rubric.
+See [`docs/methodology.md`](docs/methodology.md) for the full rubric, evidence requirements, and maturity scales.
 
 ## Quickstart
 
@@ -77,7 +86,7 @@ ACRF names these failure modes, provides a structured way to test for them, and 
 
 ## Status
 
-ACRF is an early public release. The methodology is stable at v0.1; the reference tool is usable and evolving. Feedback, issues, and PRs are genuinely welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+ACRF v0.1 was presented at RSA Conference 2026. The methodology is stable; the reference tool is usable and evolving. Feedback, issues, and PRs are genuinely welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Citation
 
@@ -85,11 +94,11 @@ If you reference ACRF in a paper, talk, blog post, or policy document, please ci
 
 ```bibtex
 @misc{acrf2026,
-  author       = {Sekar, Kannappan},
+  author       = {Sekar, Kannappan and Sankara Narayanan, Ravi Karthick},
   title        = {ACRF: Agent Communication Risk Framework},
   year         = {2026},
-  howpublished = {\url{https://github.com/OWNER/acrf}},
-  note         = {Version 0.1}
+  howpublished = {\url{https://github.com/kannasekar-alt/acrf}},
+  note         = {Presented at RSA Conference 2026. Version 0.1}
 }
 ```
 
@@ -97,8 +106,9 @@ See [CITATION.cff](CITATION.cff) for machine-readable citation metadata.
 
 ## Related work
 
-ACRF is designed to sit alongside, not replace, existing bodies of work. See [`docs/related-work.md`](docs/related-work.md) for a mapping to MITRE ATLAS, OWASP Top 10 for LLM Applications, NIST AI RMF, and Google SAIF.
+ACRF is designed to sit alongside, not replace, existing bodies of work. See [`docs/related-work.md`](docs/related-work.md) for a mapping to MITRE ATLAS, OWASP Top 10 for LLM Applications, OWASP Agentic Top 10, OWASP MCP Top 10, NIST AI RMF, and Google SAIF.
 
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE).
+
